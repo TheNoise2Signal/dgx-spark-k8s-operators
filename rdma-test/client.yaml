@@ -1,0 +1,42 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: rdma-bw-client
+  namespace: default
+spec:
+  restartPolicy: OnFailure
+  affinity:
+    nodeAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        nodeSelectorTerms:
+          - matchExpressions:
+              - key: kubernetes.io/hostname
+                operator: In
+                values: ["gpu-node-b"]   # <-- your second GPU node
+  hostNetwork: true
+  containers:
+    - name: rdma-test
+      image: ubuntu:24.04
+      securityContext:
+        privileged: true
+      command: ["/bin/bash", "/scripts/run.sh"]
+      env:
+        - name: ROLE
+          value: "client"
+        - name: SERVER_IP
+          # IP of the server node's ACTIVE RDMA interface (gpu-node-a, port 0).
+          # Must be on the same directly-cabled RoCE subnet as the client's NIC.
+          value: "192.168.100.1"
+      resources:
+        limits:
+          rdma/rdma_shared_device_a: "1"
+        requests:
+          rdma/rdma_shared_device_a: "1"
+      volumeMounts:
+        - name: scripts
+          mountPath: /scripts
+  volumes:
+    - name: scripts
+      configMap:
+        name: rdma-bw-script
+        defaultMode: 0755

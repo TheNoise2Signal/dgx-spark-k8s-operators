@@ -1,0 +1,8 @@
+apiVersion: v2
+name: nvidia-network-operator
+description: NVIDIA Network Operator wrapper (RoCE / RDMA on k3s)
+type: application
+version: 0.1.0
+maintainers:
+  - name: noise2signal
+    url: https://github.com/TheNoise2Signal

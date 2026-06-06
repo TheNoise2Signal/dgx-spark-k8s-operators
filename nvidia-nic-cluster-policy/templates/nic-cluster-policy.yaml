@@ -1,0 +1,62 @@
+apiVersion: mellanox.com/v1alpha1
+kind: NicClusterPolicy
+metadata:
+  name: nic-cluster-policy
+spec:
+  # Restrict ALL Network Operator DaemonSets to GPU nodes only.
+  # Without this every DaemonSet (multus, cni-plugins, nv-ipam, rdma-shared-dp)
+  # lands on every node in the cluster, including non-GPU nodes where they can't
+  # start (and where they would needlessly wedge a `helm --wait`).
+  nodeAffinity:
+    requiredDuringSchedulingIgnoredDuringExecution:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: example.com/gpu-sku
+              operator: In
+              values:
+                - dgx-spark
+
+  # ofedDriver is intentionally OMITTED — DGX Spark nodes ship with the NVIDIA
+  # ConnectX drivers pre-installed in the host OS. Including this section would
+  # deploy a driver container that conflicts with the host driver.
+  # (In network-operator v25.10.0+ there is no `deploy: bool`; omit = disabled.)
+
+  # RDMA Shared Device Plugin — exposes rdma/rdma_shared_device_a on each node.
+  # Pods request this resource to get RDMA capacity for high-throughput RoCE and
+  # GPUDirect RDMA with NCCL/MPI.
+  rdmaSharedDevicePlugin:
+    image: k8s-rdma-shared-dev-plugin
+    repository: nvcr.io/nvidia/mellanox
+    version: network-operator-v25.10.0
+    config: |
+      {
+        "configList": [
+          {
+            "resourceName": "rdma_shared_device_a",
+            "rdmaHcaMax": 63,
+            "selectors": {
+              "ifNames": ["enp1s0f0np0", "enP2p1s0f0np0"]
+            }
+          }
+        ]
+      }
+
+  # nvIpam: NVIDIA IP address management for secondary network pods.
+  nvIpam:
+    image: nvidia-k8s-ipam
+    repository: nvcr.io/nvidia/mellanox
+    version: network-operator-v25.10.0
+    enableWebhook: false
+
+  # Secondary network: Multus + CNI plugins for direct NIC attachment.
+  # Lets pods use the ConnectX NIC directly (bypassing the default overlay),
+  # which is required for GPUDirect RDMA traffic.
+  secondaryNetwork:
+    cniPlugins:
+      image: plugins
+      repository: nvcr.io/nvidia/mellanox
+      version: network-operator-v25.10.0
+    multus:
+      image: multus-cni
+      repository: nvcr.io/nvidia/mellanox
+      version: network-operator-v25.10.0

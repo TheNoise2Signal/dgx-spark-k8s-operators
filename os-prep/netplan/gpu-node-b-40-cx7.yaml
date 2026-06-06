@@ -1,0 +1,18 @@
+# /etc/netplan/40-cx7.yaml  on  gpu-node-b
+#
+# Peer of gpu-node-a on the same directly-cabled RoCE fabric. port0<->port0 and
+# port1<->port1 are cabled between the two nodes, so each port pair shares a /24.
+#
+# Apply with:  sudo netplan apply
+network:
+  version: 2
+  renderer: networkd
+  ethernets:
+    enp1s0f0np0:          # ACTIVE — primary ConnectX port (port 0)
+      addresses:
+        - 192.168.100.3/24
+      mtu: 9000
+    enP2p1s0f0np0:        # ACTIVE — second ConnectX port (port 1)
+      addresses:
+        - 192.168.100.4/24
+      mtu: 9000

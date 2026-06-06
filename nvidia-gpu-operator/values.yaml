@@ -1,0 +1,57 @@
+gpu-operator:
+  operator:
+    defaultRuntime: containerd  # k3s uses containerd
+
+  # DGX Spark ships NVIDIA drivers in the OS (Ubuntu + NVIDIA kernel module).
+  # Enabling the driver container would layer a second driver on top and break things.
+  # The operator still manages toolkit, device-plugin, DCGM, and NFD.
+  #
+  # On a NON-DGX GPU node with no host driver, set driver.enabled: true instead.
+  driver:
+    enabled: false
+
+  toolkit:
+    enabled: true
+
+  devicePlugin:
+    enabled: true
+
+  dcgm:
+    enabled: true
+
+  dcgmExporter:
+    enabled: true
+
+  nodeStatusExporter:
+    enabled: true
+
+  # GPU Feature Discovery — populates nvidia.com/gpu.* labels for scheduling
+  gfd:
+    enabled: true
+
+  validator:
+    driver:
+      env:
+        - name: DISABLE_DEV_CHAR_SYMLINK_CREATION
+          value: "true"
+
+  # Pin every GPU Operator DaemonSet to the GPU nodes only.
+  # These nodes must carry the label example.com/gpu-sku=dgx-spark
+  # (see os-prep/README.md "Label the GPU nodes").
+  daemonsets:
+    nodeSelector:
+      example.com/gpu-sku: dgx-spark
+    tolerations:
+      - key: "nvidia.com/gpu"
+        operator: "Exists"
+        effect: "NoSchedule"
+
+  # NFD worker also restricted to the GPU nodes so it doesn't run on non-GPU workers.
+  node-feature-discovery:
+    worker:
+      nodeSelector:
+        example.com/gpu-sku: dgx-spark
+      tolerations:
+        - key: "nvidia.com/gpu"
+          operator: "Exists"
+          effect: "NoSchedule"

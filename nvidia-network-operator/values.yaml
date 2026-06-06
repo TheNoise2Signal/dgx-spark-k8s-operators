@@ -1,0 +1,23 @@
+# SR-IOV operator: DISABLED.
+# DGX Spark's ConnectX-7 NICs run in RoCE (Ethernet RDMA) mode and do not
+# expose SR-IOV virtual functions. Enabling this deploys sriov-network-config-daemon
+# pods that spin harmlessly but waste resources on every node.
+sriovNetworkOperator:
+  enabled: false
+
+# NFD is already deployed by the GPU Operator; don't run a second instance.
+nfd:
+  enabled: false
+
+# k3s stores CNI binaries and config in non-standard paths vs. kubeadm clusters.
+# These MUST match where k3s actually looks, or RDMA secondary network
+# attachments (and the operator's own multus delegation) will fail.
+#
+# IMPORTANT: cniBinDirectory must be the path k3s searches for CNI plugins. If it
+# is wrong, multus is installed where k3s can't find it and EVERY multus-delegated
+# pod sandbox fails to create — including the operator pod itself, which wedges
+# the whole rollout. Verify on a node with:
+#   /var/lib/rancher/k3s/data/cni        (k3s default plugin search path)
+operator:
+  cniBinDirectory: /var/lib/rancher/k3s/data/cni
+  cniNetworkDirectory: /var/lib/rancher/k3s/agent/etc/cni/net.d

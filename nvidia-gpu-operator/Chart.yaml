@@ -1,0 +1,12 @@
+apiVersion: v2
+name: nvidia-gpu-operator
+description: NVIDIA GPU Operator wrapper for DGX Spark nodes on k3s
+type: application
+version: 0.1.0
+maintainers:
+  - name: noise2signal
+    url: https://github.com/TheNoise2Signal
+dependencies:
+  - name: gpu-operator
+    version: v25.10.1
+    repository: https://helm.ngc.nvidia.com/nvidia

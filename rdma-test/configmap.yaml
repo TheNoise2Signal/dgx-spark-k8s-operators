@@ -1,0 +1,27 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: rdma-bw-script
+  namespace: default
+data:
+  run.sh: |
+    #!/bin/bash
+    set -e
+    apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq perftest ibverbs-utils rdma-core
+    echo "=== RDMA devices visible to pod ==="
+    ibv_devices
+    echo "=== verbs port state ==="
+    for d in $(ibv_devices | awk 'NR>2 {print $1}'); do
+      ibv_devinfo -d "$d" 2>/dev/null | grep -E "hca_id|state|link_layer" || true
+    done
+    echo "=== Starting RDMA write-bandwidth test (ROLE=$ROLE) ==="
+    # -R: use rdma_cm so the correct RoCEv2 GID + device is auto-resolved from the
+    #     IP route (RoCE picks the wrong GID without this and hangs). -D 10: 10s run.
+    if [ "$ROLE" = "server" ]; then
+      echo "Server listening via rdma_cm ..."
+      ib_write_bw -R -D 10 --report_gbits
+    else
+      echo "Client connecting to $SERVER_IP via rdma_cm in 8s..."
+      sleep 8
+      ib_write_bw -R -D 10 --report_gbits "$SERVER_IP"
+    fi

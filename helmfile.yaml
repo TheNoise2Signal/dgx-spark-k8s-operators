@@ -1,0 +1,48 @@
+repositories:
+  - name: nvidia
+    url: https://helm.ngc.nvidia.com/nvidia
+
+releases:
+  # Phase 1: GPU Operator — single-node GPU workloads.
+  # Installs device-plugin, toolkit, DCGM, NFD, validator.
+  # Driver is DISABLED: DGX Spark nodes ship with NVIDIA drivers pre-installed.
+  - name: nvidia-gpu-operator
+    namespace: gpu-operator
+    createNamespace: true
+    chart: ./nvidia-gpu-operator
+    values:
+      - ./nvidia-gpu-operator/values.yaml
+    wait: true
+    timeout: 600
+
+  # Phase 2: Network Operator — multi-node RoCE/RDMA.
+  # DGX Spark uses ConnectX-7 in RoCE (Ethernet RDMA) mode — no SR-IOV VFs.
+  # SR-IOV operator is disabled; we only need the RDMA shared device plugin
+  # + Multus (secondary network attachment for direct NIC access in pods).
+  - name: nvidia-network-operator
+    namespace: network-operator
+    createNamespace: true
+    chart: nvidia/network-operator
+    version: 25.10.0
+    values:
+      - ./nvidia-network-operator/values.yaml
+    needs:
+      - gpu-operator/nvidia-gpu-operator
+    wait: false        # DaemonSets are pinned to GPU nodes via NicClusterPolicy;
+    timeout: 600       # --wait would block on nodes that never schedule them.
+    # NOTE: on a re-run helm runs a `network-operator-keep-ncp` pre-upgrade hook
+    # that tries to preserve the NicClusterPolicy (which we manage ourselves). If
+    # it ever wedges, clear it with `helm rollback` (install.sh does this for you).
+
+  # NicClusterPolicy: OFED off (DGX has it), RDMA shared-device-plugin on,
+  # Multus + nvIpam for secondary network attachment.
+  # No SR-IOV policy — DGX Spark ConnectX-7 does not expose VFs.
+  - name: nvidia-nic-cluster-policy
+    namespace: network-operator
+    chart: ./nvidia-nic-cluster-policy
+    values:
+      - ./nvidia-nic-cluster-policy/values.yaml
+    needs:
+      - network-operator/nvidia-network-operator
+    wait: false   # CRD registration takes time; sync separately if needed
+    timeout: 120

@@ -1,0 +1,8 @@
+apiVersion: v2
+name: nvidia-nic-cluster-policy
+description: NicClusterPolicy for DGX Spark RDMA (RoCE shared device plugin + Multus)
+type: application
+version: 0.1.0
+maintainers:
+  - name: noise2signal
+    url: https://github.com/TheNoise2Signal

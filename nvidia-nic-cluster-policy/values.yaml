@@ -1,0 +1,11 @@
+# The ACTIVE ConnectX RDMA interface(s) on your GPU nodes.
+# Confirm with:  ssh <gpu-node> "rdma link show"
+#
+# On DGX Spark the ports typically enumerate as:
+#   enp1s0f0np0    -> ACTIVE  (primary ConnectX port)
+#   enP2p1s0f0np0  -> ACTIVE  (second ConnectX port)
+#   enp1s0f1np1 / enP2p1s0f1np1 -> DOWN, skip
+#
+# This value is informational; the authoritative list is selectors.ifNames in
+# templates/nic-cluster-policy.yaml.
+rdmaInterface: "enp1s0f0np0"
