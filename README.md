@@ -183,4 +183,4 @@ spark-1     gpu=1   rdma=63
 
 ## License
 
-MIT © 2026 noise2signal. See [`LICENSE`](LICENSE).
+MIT © 2026 noise2signal.
