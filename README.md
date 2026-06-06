@@ -13,16 +13,16 @@ documents not just the happy path but the **non-obvious failure modes** on k3s
 (which uses non-standard CNI paths) that cost real debugging time.
 
 ```
-┌─────────────────────────────────────────────────────────────┐
+┌───────────────────────────────────────────────────────────────┐
 │  Host OS (DGX OS)         NVIDIA driver + ConnectX drivers    │
-│  Netplan                  RoCE NIC IPs on ConnectX-7 ports    │
-├─────────────────────────────────────────────────────────────┤
+│  Netplan                  RoCE NIC IPs on ConnectX-7 port     │
+├───────────────────────────────────────────────────────────────┤
 │  k3s                      containerd, flannel overlay         │
-├─────────────────────────────────────────────────────────────┤
+├───────────────────────────────────────────────────────────────┤
 │  GPU Operator             nvidia.com/gpu  (device plugin,...) │
 │  Network Operator         rdma/rdma_shared_device_a (RoCE)    │
 │    + NicClusterPolicy       RDMA shared device plugin, Multus │
-└─────────────────────────────────────────────────────────────┘
+└───────────────────────────────────────────────────────────────┘
 ```
 
 ## What you get
